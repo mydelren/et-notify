@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+.coverage
+reports
+docs-gate1-*.md
+DESIGN.md
+PROMPT-IMPL.md
+data
+tests
+*.md
+!README.md

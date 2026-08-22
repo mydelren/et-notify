@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ET Notify</title>
+  <style>
+    :root {
+      --bg: #f4f4f2;
+      --card: #fff;
+      --ink: #1a1a1a;
+      --muted: #666;
+      --line: #d8d8d4;
+      --ok: #1b7f3a;
+      --bad: #b42318;
+      --warn: #9a6700;
+      --info: #175cd3;
+      --chip: #eee;
+    }
+    html[data-theme="dark"] {
+      --bg: #161616;
+      --card: #222;
+      --ink: #eee;
+      --muted: #aaa;
+      --line: #333;
+      --ok: #3dd68c;
+      --bad: #ff7a70;
+      --warn: #e1b000;
+      --info: #84b4ff;
+      --chip: #2c2c2c;
+    }
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="system"] {
+        --bg: #161616;
+        --card: #222;
+        --ink: #eee;
+        --muted: #aaa;
+        --line: #333;
+        --ok: #3dd68c;
+        --bad: #ff7a70;
+        --warn: #e1b000;
+        --info: #84b4ff;
+        --chip: #2c2c2c;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+    header h1 { font-size: 16px; font-weight: 600; margin: 0; }
+    header .sub { color: var(--muted); font-size: 12px; margin-left: 8px; }
+    button, select, input {
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 6px 10px;
+    }
+    button { cursor: pointer; }
+    button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    main { max-width: 1080px; margin: 0 auto; padding: 20px 24px 48px; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    section h2 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+    .stats { display: flex; gap: 16px; flex-wrap: wrap; }
+    .stat { min-width: 88px; }
+    .stat b { display: block; font-size: 22px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
+    th { color: var(--muted); font-weight: 500; }
+    .badge {
+      display: inline-block;
+      padding: 1px 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 12px;
+      background: var(--chip);
+    }
+    .s-ONLINE { color: var(--ok); }
+    .s-OFFLINE { color: var(--bad); }
+    .s-PENDING_OFFLINE, .s-PENDING_ONLINE { color: var(--warn); }
+    .relay-wrap { margin-top: 10px; }
+    details { color: var(--muted); }
+    .evt { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .form { display: grid; grid-template-columns: 180px 1fr; gap: 10px 14px; align-items: center; max-width: 640px; }
+    .chan-group:not([hidden]) { display: contents; }
+    .form label { color: var(--muted); }
+    .row-actions { margin-top: 14px; display: flex; gap: 8px; }
+    .msg { margin-top: 8px; color: var(--muted); font-size: 12px; }
+    .health { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ET Notify <span class="sub">EasyTier 设备上下线</span></h1>
+      <div class="health" id="health">加载中…</div>
+    </div>
+    <button type="button" id="themeBtn" title="切换主题">主题: 跟随系统</button>
+  </header>
+  <main>
+    <section>
+      <h2>状态</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+    <section>
+      <h2>设备</h2>
+      <div id="devices"></div>
+      <div class="relay-wrap">
+        <details>
+          <summary>中继节点（PublicServer，默认折叠）</summary>
+          <div id="relays"></div>
+        </details>
+      </div>
+    </section>
+    <section>
+      <h2>事件</h2>
+      <div id="events"></div>
+    </section>
+    <section>
+      <h2>设置</h2>
+      <form id="form" class="form">
+        <label for="notify_channel">通知渠道</label>
+        <select id="notify_channel" name="notify_channel">
+          <option value="feishu">飞书</option>
+          <option value="dingtalk">钉钉</option>
+          <option value="wecom">企业微信</option>
+          <option value="telegram">Telegram</option>
+        </select>
+        <div id="grp-feishu" class="chan-group">
+          <label for="feishu_webhook_url">飞书 Webhook</label>
+          <input id="feishu_webhook_url" name="feishu_webhook_url" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/…">
+        </div>
+        <div id="grp-dingtalk" class="chan-group" hidden>
+          <label for="dingtalk_webhook_url">钉钉 Webhook</label>
+          <input id="dingtalk_webhook_url" name="dingtalk_webhook_url" placeholder="https://oapi.dingtalk.com/robot/send?access_token=…">
+        </div>
+        <div id="grp-wecom" class="chan-group" hidden>
+          <label for="wecom_webhook_url">企业微信 Webhook</label>
+          <input id="wecom_webhook_url" name="wecom_webhook_url" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…">
+        </div>
+        <div id="grp-telegram" class="chan-group" hidden>
+          <label for="telegram_bot_token">Telegram Bot Token</label>
+          <input id="telegram_bot_token" name="telegram_bot_token" placeholder="123456:ABC-DEF…">
+          <label for="telegram_chat_id">Telegram Chat ID</label>
+          <input id="telegram_chat_id" name="telegram_chat_id" placeholder="-1001234567890">
+        </div>
+        <label for="poll_interval_sec">轮询间隔（秒）</label>
+        <input id="poll_interval_sec" name="poll_interval_sec" type="number" min="60" max="3600">
+        <label for="offline_confirm_rounds">下线确认轮数</label>
+        <input id="offline_confirm_rounds" name="offline_confirm_rounds" type="number" min="1" max="10">
+        <label for="online_confirm_rounds">上线确认轮数</label>
+        <input id="online_confirm_rounds" name="online_confirm_rounds" type="number" min="1" max="10">
+        <label for="monitor_public_servers">监控 PublicServer</label>
+        <select id="monitor_public_servers" name="monitor_public_servers">
+          <option value="false">否</option>
+          <option value="true">是</option>
+        </select>
+        <label for="muted_devices">静音主机名（逗号分隔）</label>
+        <input id="muted_devices" name="muted_devices" placeholder="office,win10b">
+        <label for="notify_on_offline">下线通知</label>
+        <select id="notify_on_offline" name="notify_on_offline">
+          <option value="true">开</option>
+          <option value="false">关</option>
+        </select>
+        <label for="notify_on_online">上线通知</label>
+        <select id="notify_on_online" name="notify_on_online">
+          <option value="true">开</option>
+          <option value="false">关</option>
+        </select>
+      </form>
+      <div class="row-actions">
+        <button type="button" class="primary" id="saveBtn">保存设置</button>
+        <button type="button" id="testBtn">测试推送</button>
+        <span class="msg" style="margin:0">测试使用已保存的设置，请先保存</span>
+      </div>
+      <div class="msg" id="msg"></div>
+    </section>
+  </main>
+  <script>
+    const THEMES = ["system", "light", "dark"];
+    const THEME_LABEL = { system: "跟随系统", light: "浅色", dark: "深色" };
+    const KEY = "et-notify-theme";
+
+    function themeLabel(t) {
+      if (t === "system") {
+        const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        return "跟随系统（" + (dark ? "深色" : "浅色") + "）";
+      }
+      return THEME_LABEL[t];
+    }
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      document.getElementById("themeBtn").textContent = "主题: " + themeLabel(t);
+      localStorage.setItem(KEY, t);
+    }
+    applyTheme(localStorage.getItem(KEY) || "system");
+    document.getElementById("themeBtn").onclick = () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "system";
+      applyTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+    };
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      const t = document.documentElement.getAttribute("data-theme") || "system";
+      if (t === "system") applyTheme("system");
+    });
+
+    const fmt = (ts) => {
+      if (!ts) return "-";
+      const d = new Date(ts * 1000);
+      return d.toLocaleString("zh-CN", { hour12: false });
+    };
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+    const badge = (state) => `<span class="badge s-${esc(state)}">${esc(state)}</span>`;
+
+    function table(rows) {
+      if (!rows.length) return "<p class='msg'>无</p>";
+      const body = rows.map(d => `<tr>
+        <td>${esc(d.hostname)}</td>
+        <td>${esc(d.ipv4 || "-")}</td>
+        <td>${badge(d.state)}${d.pending ? " ×" + esc(d.pending) : ""}</td>
+        <td>${esc(d.lat_ms)}</td>
+        <td>${esc(d.loss_rate)}</td>
+        <td>${esc(d.version || "-")}</td>
+        <td>${esc(fmt(d.last_seen_at))}</td>
+      </tr>`).join("");
+      return `<table><thead><tr>
+        <th>主机名</th><th>IPv4</th><th>状态</th><th>延迟</th><th>丢包</th><th>版本</th><th>最后在线</th>
+      </tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    async function j(url, opt) {
+      const r = await fetch(url, opt);
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.detail || data.error || r.statusText);
+      return data;
+    }
+
+    async function refresh() {
+      const [h, dev, ev] = await Promise.all([
+        j("/api/health"),
+        j("/api/devices"),
+        j("/api/events?limit=40"),
+      ]);
+      const ok = h.last_poll_ok ? "采集正常" : "采集异常/未开始";
+      const at = h.last_poll_at ? fmt(h.last_poll_at) : "-";
+      document.getElementById("health").textContent = `${ok} · 上次 ${at} · ${h.version || ""}`;
+      const list = dev.devices || [];
+      const normal = list.filter(d => !d.is_public_server);
+      const relays = list.filter(d => d.is_public_server);
+      const online = normal.filter(d => d.state === "ONLINE" || d.state === "PENDING_OFFLINE").length;
+      document.getElementById("stats").innerHTML = [
+        ["在线", online],
+        ["设备", normal.length],
+        ["中继", relays.length],
+        ["事件", (ev.events || []).length],
+      ].map(([k,v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
+      document.getElementById("devices").innerHTML = table(normal);
+      document.getElementById("relays").innerHTML = table(relays);
+      document.getElementById("events").innerHTML = (ev.events || []).map(e =>
+        `<div class="evt"><span class="badge s-${e.type === "offline" ? "OFFLINE" : e.type === "online" ? "ONLINE" : "PENDING_OFFLINE"}">${esc(e.type)}</span>
+         <span>${esc(e.hostname || "-")}</span><span>${esc(fmt(e.ts))}</span></div>`
+      ).join("") || "<p class='msg'>暂无事件</p>";
+    }
+
+    const SECRET_FIELDS = ["feishu_webhook_url", "dingtalk_webhook_url", "wecom_webhook_url", "telegram_bot_token"];
+    const PLACEHOLDERS = {
+      feishu_webhook_url: "https://open.feishu.cn/open-apis/bot/v2/hook/…",
+      dingtalk_webhook_url: "https://oapi.dingtalk.com/robot/send?access_token=…",
+      wecom_webhook_url: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…",
+      telegram_bot_token: "123456:ABC-DEF…",
+    };
+
+    function applyChannelVisibility(ch) {
+      for (const g of document.querySelectorAll(".chan-group")) g.hidden = true;
+      const grp = document.getElementById("grp-" + ch);
+      if (grp) grp.hidden = false;
+    }
+    document.getElementById("notify_channel").addEventListener("change", (e) => applyChannelVisibility(e.target.value));
+
+    async function loadSettings() {
+      const s = await j("/api/settings");
+      for (const k of ["poll_interval_sec","offline_confirm_rounds","online_confirm_rounds"]) {
+        document.getElementById(k).value = s[k] ?? "";
+      }
+      document.getElementById("notify_channel").value = s.notify_channel || "feishu";
+      applyChannelVisibility(document.getElementById("notify_channel").value);
+      for (const k of SECRET_FIELDS) {
+        const el = document.getElementById(k);
+        const v = s[k] || "";
+        el.dataset.masked = v.includes("****") ? "1" : "0";
+        el.value = v.includes("****") ? "" : v;
+        el.placeholder = v.includes("****") ? "已配置（留空则保持不变）" : PLACEHOLDERS[k];
+      }
+      document.getElementById("telegram_chat_id").value = s.telegram_chat_id || "";
+      document.getElementById("monitor_public_servers").value = String(!!s.monitor_public_servers);
+      document.getElementById("notify_on_offline").value = String(s.notify_on_offline !== false);
+      document.getElementById("notify_on_online").value = String(s.notify_on_online !== false);
+      document.getElementById("muted_devices").value = (s.muted_devices || []).join(",");
+    }
+
+    document.getElementById("saveBtn").onclick = async () => {
+      const msg = document.getElementById("msg");
+      const body = {
+        poll_interval_sec: Number(document.getElementById("poll_interval_sec").value),
+        offline_confirm_rounds: Number(document.getElementById("offline_confirm_rounds").value),
+        online_confirm_rounds: Number(document.getElementById("online_confirm_rounds").value),
+        monitor_public_servers: document.getElementById("monitor_public_servers").value === "true",
+        notify_on_offline: document.getElementById("notify_on_offline").value === "true",
+        notify_on_online: document.getElementById("notify_on_online").value === "true",
+        muted_devices: document.getElementById("muted_devices").value.split(",").map(s => s.trim()).filter(Boolean),
+      };
+      body.notify_channel = document.getElementById("notify_channel").value;
+      for (const k of SECRET_FIELDS) {
+        const v = document.getElementById(k).value.trim();
+        if (v) body[k] = v;
+      }
+      const chatId = document.getElementById("telegram_chat_id").value.trim();
+      if (chatId) body.telegram_chat_id = chatId;
+      try {
+        await j("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        msg.textContent = "已保存，立即生效。";
+        await loadSettings();
+      } catch (e) { msg.textContent = "保存失败: " + e.message; }
+    };
+
+    document.getElementById("testBtn").onclick = async () => {
+      const msg = document.getElementById("msg");
+      try {
+        const r = await j("/api/test-notify", { method: "POST" });
+        msg.textContent = r.ok ? "测试消息已发送。" : "发送失败: " + (r.response || "");
+      } catch (e) { msg.textContent = "测试失败: " + e.message; }
+    };
+
+    loadSettings().catch(e => document.getElementById("msg").textContent = e.message);
+    refresh().catch(e => document.getElementById("health").textContent = e.message);
+    setInterval(() => refresh().catch(() => {}), 30000);
+  </script>
+</body>
+</html>

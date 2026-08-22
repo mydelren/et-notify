@@ -1,0 +1,18 @@
+services:
+  et-notify:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/arm64
+    image: et-notify:0.1.0
+    container_name: et-notify
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      ET_DATA_DIR: /app/data
+      ET_LISTEN: ${ET_LISTEN:-0.0.0.0:8390}
+      ET_RPC_ADDR: ${ET_RPC_ADDR:-127.0.0.1:15888}
+    volumes:
+      - ${ET_DATA_DIR_HOST:-./data}:/app/data

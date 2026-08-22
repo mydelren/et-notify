@@ -1,0 +1,86 @@
+{
+  "online": {
+    "msg_type": "interactive",
+    "card": {
+      "header": {
+        "title": {
+          "tag": "plain_text",
+          "content": "EasyTier | 设备上线:demo-host"
+        },
+        "template": "green"
+      },
+      "elements": [
+        {
+          "tag": "div",
+          "text": {
+            "tag": "lark_md",
+            "content": "🟢 **EasyTier | 设备上线:demo-host**\n主机名: demo-host\nEasyTier IPv4: 10.126.126.5\npeer id: 76905000\n版本: 2.6.4-8428a89d\n延迟(最后观测): 12.67\n丢包率(最后观测): 21.0%\n事件时间: 2026-08-21 12:00:00\n检测方式: 轮询"
+          }
+        }
+      ]
+    }
+  },
+  "offline": {
+    "msg_type": "interactive",
+    "card": {
+      "header": {
+        "title": {
+          "tag": "plain_text",
+          "content": "EasyTier | 设备下线:demo-host"
+        },
+        "template": "red"
+      },
+      "elements": [
+        {
+          "tag": "div",
+          "text": {
+            "tag": "lark_md",
+            "content": "🔴 **EasyTier | 设备下线:demo-host**\n主机名: demo-host\nEasyTier IPv4: 10.126.126.5\npeer id: 76905000\n版本: 2.6.4\n延迟(最后观测): -\n丢包率(最后观测): -\n事件时间: 2026-08-21 12:00:00\n检测方式: 轮询\n已连续 2 轮未检出"
+          }
+        }
+      ]
+    }
+  },
+  "observer_degraded": {
+    "msg_type": "interactive",
+    "card": {
+      "header": {
+        "title": {
+          "tag": "plain_text",
+          "content": "EasyTier | 疑似本机与组网失联"
+        },
+        "template": "orange"
+      },
+      "elements": [
+        {
+          "tag": "div",
+          "text": {
+            "tag": "lark_md",
+            "content": "🟠 **EasyTier | 疑似本机与组网失联**\n主机名: -\nEasyTier IPv4: -\npeer id: -\n版本: -\n延迟(最后观测): -\n丢包率(最后观测): -\n事件时间: 2026-08-21 12:00:00\n检测方式: 轮询"
+          }
+        }
+      ]
+    }
+  },
+  "poll_error": {
+    "msg_type": "interactive",
+    "card": {
+      "header": {
+        "title": {
+          "tag": "plain_text",
+          "content": "EasyTier | 采集异常"
+        },
+        "template": "orange"
+      },
+      "elements": [
+        {
+          "tag": "div",
+          "text": {
+            "tag": "lark_md",
+            "content": "🟠 **EasyTier | 采集异常**\n主机名: -\nEasyTier IPv4: -\npeer id: -\n版本: -\n延迟(最后观测): -\n丢包率(最后观测): -\n事件时间: 2026-08-21 12:00:00\n检测方式: 轮询"
+          }
+        }
+      ]
+    }
+  }
+}
